@@ -88,7 +88,7 @@ def fig_configs():
     ax.add_patch(Circle((2, 2), 0.55, fc="white", ec=INK, lw=LW_GEOM))
     for (x, y, dx, dy) in [(2, 4.35, 0, -0.3), (2, -0.35, 0, 0.3), (-0.35, 2, 0.3, 0), (4.35, 2, -0.3, 0)]:
         ax.add_patch(FancyArrowPatch((x, y), (x + dx, y + dy), arrowstyle="-|>", mutation_scale=7, color=INK, lw=LW_BOX))
-    ax.text(2, -1.1, "$\\Delta p=-\\Delta u$ uniform\n$\\Delta\\sigma'=\\Delta u$ isotropic", ha="center", va="top", fontsize=FS_TEXT, color=INK)
+    ax.text(2, -1.1, "$\\Delta p=-\\Delta u$ uniform\n$\\Delta\\sigma'_v=\\Delta\\sigma'_h=\\Delta u$", ha="center", va="top", fontsize=FS_TEXT, color=INK)
     ax.set_xlim(-1.0, 5.0); ax.set_ylim(-2.4, 4.8)
     # (II)
     ax = axs[1]
@@ -114,8 +114,8 @@ def fig_configs():
     ax.text(4.60, 4.18, r"$\Delta p(z)$", fontsize=FS_SMALL, color=INK, ha="center", va="bottom")
     ax.plot([4.25, 5.05], [0, 0], color=INK, lw=LW_GUIDE)      # the scale of the profile
     ax.text(5.05, -0.18, r"$-\Delta u$", fontsize=FS_SMALL, color=INK, ha="center", va="top")
-    ax.text(1.45, 4.18, r"free surface, $p=0$", fontsize=FS_SMALL, color=INK, ha="center", va="bottom")
-    ax.text(2, -1.1, "aquifer, $p=-\\Delta u$\n$\\Delta p(z)$ linear, $\\Delta u_\\ell=\\Delta u\\,z_t/H$", fontsize=FS_TEXT, color=INK, ha="center", va="top")
+    ax.text(1.30, 4.18, r"free surface, $\Delta p=0$", fontsize=FS_SMALL, color=INK, ha="center", va="bottom")
+    ax.text(2, -1.1, "aquifer, $\\Delta p=-\\Delta u$\n$\\Delta p(z)$ linear, $\\Delta u_\\ell=\\Delta u\\,z_t/H$", fontsize=FS_TEXT, color=INK, ha="center", va="top")
     # layer thickness H and tunnel axis depth z_t (both measured from the free surface)
     # layer thickness, dimensioned outside the box
     for yy in (0, 4):
@@ -242,17 +242,39 @@ def fig_pressure():
 
 # --------------------------------------------------------- fig: section forces around the ring
 def fig_ring():
-    """Finite layer: T and M around the ring, against the n=2 and the n=2+n=3 reconstruction."""
+    """Finite layer: T and M around the ring, against the n=2 and the n=2+n=3 reconstruction.
+
+    Both the distribution and the mode amplitudes come from Gauss quadrature of the
+    integration-point stresses (ip_post.py), the same extraction as Tables 2-5.  The distribution
+    is the through-thickness integral averaged over each angular column of lining elements."""
     sys.path.insert(0, f"{ROOT}/proj/drawdown_3d")
-    import pyvista as pv, drawdown_3d as D
+    import pyvista as pv, drawdown_3d as D, ip_post as IP
     c = D.Case3d(name="tun_step")
     fs = sorted(glob.glob(f"{ROOT}/proj/drawdown_3d/runs/tun_step/out/dd3d_ts_*_t_*.vtu"),
                 key=lambda f: float(re.search(r"_t_([0-9.e+-]+)\.vtu", f).group(1)))
-    th, T, M = D.lining_forces_half(c, pv.read(fs[-1]))
-    A = np.column_stack([np.ones_like(th), np.sin(th), np.cos(2 * th),
-                         np.sin(3 * th), np.cos(4 * th)])
-    cT, *_ = np.linalg.lstsq(A, T, rcond=None)
-    cM, *_ = np.linalg.lstsq(A, M, rcond=None)
+    amp = IP.analyse(c, fs[-1])
+    mesh = pv.read(fs[-1])
+    mid = np.asarray(pv.read(D.WORK / c.name / "domain.vtu").cell_data["MaterialIDs"])
+    sip = np.asarray(mesh.field_data["sigma_ip"]).reshape(mesh.n_cells, 9, 4)
+    lin = np.where(mid == 1)[0]
+    P, W = IP.ip_points(mesh, lin, amp["orientation"])
+    s = sip[lin].reshape(-1, 4)
+    x, y = P[:, 0], P[:, 1] + c.z_t
+    r, thp = np.hypot(x, y), np.arctan2(y, x)
+    stt = s[:, 0] * np.sin(thp)**2 + s[:, 1] * np.cos(thp)**2 - 2 * s[:, 3] * np.sin(thp) * np.cos(thp)
+    cc = mesh.cell_centers().points[lin]
+    col = np.repeat(np.round(np.arctan2(cc[:, 1] + c.z_t, cc[:, 0]), 6), 9)
+    th, T, M = [], [], []
+    for k in np.unique(col):
+        m = col == k
+        span = np.sum(W[m] / r[m]) / c.t
+        th.append(np.sum(thp[m] * W[m] / r[m]) / np.sum(W[m] / r[m]))
+        T.append(np.sum(-stt[m] * W[m] / r[m]) / span)
+        M.append(np.sum(stt[m] * (r[m] - c.R) * W[m] / r[m]) / span)
+    o = np.argsort(th)
+    th, T, M = np.asarray(th)[o], np.asarray(T)[o], np.asarray(M)[o]
+    cT = [amp["T0"], amp["T1"], amp["T2"], amp["T3"], amp["T4"]]
+    cM = [amp["M0"], amp["M1"], amp["M2"], amp["M3"], amp["M4"]]
     deg = np.degrees(th)
     fig, axs = plt.subplots(1, 2, figsize=(W1, 2.5))
     series = [(T / 1e3, cT, r"$T$ (kN/m)"), (M / 1e3, cM, r"$M$ (kNm/m)")]
@@ -356,14 +378,10 @@ def fig_chart(recompute=True):
         lab2 = None
     # condition (III) coupled drawdown runs: the reference case and the sweep cases that
     # change F or nu' (the z_t and R cases repeat the reference point on this chart)
-    d3 = json.load(open(f"{ROOT}/proj/drawdown_3d/dd3d_results.json"))["tun_step"]
-    pts = [(d3["params"]["F"], d3["params"]["du_local"], 5.0, d3["hist"][-1])]
-    sw = json.load(open(f"{ROOT}/proj/drawdown_3d/n3_sweep_b.json"))
-    for k in ("thick", "nu25", "nu45"):
-        v = sw[k]
-        pts.append((v["params"]["F"], v["params"]["du_local"], 5.0, v["hist"][-1]))
-    lf = json.load(open(f"{ROOT}/proj/drawdown_3d/lowF_result.json"))["softF4"]
-    pts.append((lf["params"]["F"], lf["params"]["du_local"], 5.0, lf["hist"][-1]))
+    # forces by direct Gauss-point quadrature (proj/drawdown_3d/layer_cases.py)
+    lc = json.load(open(f"{ROOT}/proj/drawdown_3d/layer_cases.json"))
+    pts = [(lc[k]["F"], lc[k]["du_l"], lc[k]["R"], lc[k]["direct"])
+           for k in ("L_F204_ref", "L_F25_ref", "S_nu0.25", "S_nu0.45", "L_F4_ref")]
     lab3 = "coupled FE (III)"
     for F_, dul, R_, e in pts:
         axs[0].plot(F_, e["T2"] / (dul * R_), "o", mfc="white", mec=INK, mew=1.1,
@@ -433,7 +451,7 @@ def fig_theory():
     ax = axs[0]
     arrows(ax, VERT + HORZ)
     ax.add_patch(Circle((2, 2), 0.42, fc="none", ec=RED, lw=LW_GEOM, ls=(0, (2.6, 1.8))))
-    ax.text(2, -0.9, "$\\Delta\\sigma\'=\\Delta u$ isotropic\n$p_m=\\Delta u$",
+    ax.text(2, -0.9, "$\\Delta\\sigma'_v=\\Delta\\sigma'_h=\\Delta u$\n$p_m=\\Delta u$",
             ha="center", va="top", fontsize=FS_TEXT, color=INK)
     bars(ax, 2.30, 1.74)
 

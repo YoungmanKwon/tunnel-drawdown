@@ -4,12 +4,12 @@ element counts.  Settles whether the finite-layer T2 deficit is post-processing 
 import json, sys, subprocess, shutil
 from pathlib import Path
 import numpy as np, pyvista as pv
-sys.path.insert(0, f"{ROOT}/proj/es_verif"); sys.path.insert(0, f"{ROOT}/paper/theory")
-import es_verif as ev
-from exact_ring import solve_external
 import os as _os, pathlib as _pl
 # Repository root: override with TD_ROOT if the tree is moved.
 ROOT = _os.environ.get("TD_ROOT") or str(_pl.Path(__file__).resolve().parents[2])
+sys.path.insert(0, f"{ROOT}/proj/es_verif"); sys.path.insert(0, f"{ROOT}/paper/theory")
+import es_verif as ev
+from exact_ring import solve_external
 
 base = dict(E=48e6, nu=0.34, K=0.5152, P=100e3, El=25e9, nul=0.15, R=5.0, loading="external")
 cases = [ev.Case("T_t0.25_nr3", **base, t=0.25, n_r=3),

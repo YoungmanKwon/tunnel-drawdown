@@ -2,8 +2,8 @@ cff-version: 1.2.0
 message: "If you use this code or data, please cite it as below."
 type: software
 title: "tunnel-drawdown: poroelastic reference solution for an existing tunnel under groundwater drawdown"
-version: 1.0.0
-date-released: 2026-09-28
+version: 1.1.0
+date-released: 2026-10-28
 authors:
   - family-names: Kwon
     given-names: Yeong-Man
@@ -19,7 +19,7 @@ keywords:
   - OpenGeoSys
 preferred-citation:
   type: article
-  title: "Correcting construction-stage ring solutions for the lining forces of an existing tunnel under groundwater drawdown"
+  title: "An exact relation between external and excavation loading of tunnel linings: application to groundwater drawdown"
   authors:
     - family-names: Kwon
       given-names: Yeong-Man
