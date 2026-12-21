@@ -2,9 +2,9 @@
 
 Code, input files and results accompanying
 
-> Kwon, Y. (2026). *An exact relation between external and excavation loading of tunnel linings: application to groundwater drawdown.* Manuscript submitted.
+> Hwang, H.-J., & Kwon, Y.-M. (2026). *An exact relation between external and excavation loading of tunnel linings: application to groundwater drawdown.* Manuscript submitted.
 
-This repository holds the code, input files and result files referred to by the manuscript's data availability statement. It contains no manuscript text. The snapshot corresponds to the manuscript submitted to IJNAMG (v5).
+This repository holds the code, input files and result files referred to by the manuscript's data availability statement. It contains no manuscript text. The snapshot corresponds to the first revision (R1) of the manuscript submitted to IJNAMG.
 
 Everything in the paper — the inertness of the uniform mode, the reduction of the ovalizing mode to classical external loading, the loading-type factor 4(1−ν′)/(3−4ν′) relating external and excavation loading, the bonded and full-slip interface comparison, the third-harmonic correction, the exact solid-ring solution, the verification chain, the coupled hydro-mechanical (HM) finite element runs and the design chart — can be regenerated with open-source tools only ([OpenGeoSys 6](https://www.opengeosys.org), [ogstools](https://ogstools.opengeosys.org), [gmsh](https://gmsh.info), [SymPy](https://www.sympy.org), [PyVista](https://pyvista.org)).
 
@@ -40,18 +40,26 @@ Section, figure and table numbers are those of the manuscript submitted to IJNAM
 | §3.3 and Appendix A.3, Table A.2: published thin-shell pairs, Einstein & Schwartz (excavation) vs Höeg / full-slip shell (external), differ by exactly λ | `paper/theory/published_pairs.py` | < 1 min |
 | Appendix A.2, Eq. (A.8)–(A.9): general-*n* proof of the factor; ratios for *r*<sup>*n*+2</sup> far fields | `paper/theory/lambda_general.py` | < 1 min |
 | §3.3 / Appendix A.2 ring forces for *r*<sup>*n*</sup> and *r*<sup>*n*+2</sup> far fields (1.22λ, 0.63λ) | `paper/theory/ring_farfield_check.py` | < 2 min |
+| §3.3 Table 1 exact columns: external vs excavation loading of the same ring, *t*/*R* = 0.0125–0.20, *n* = 2, 3, bonded and full slip, *r*<sup>*n*</sup> and *r*<sup>*n*+2</sup> far fields | `paper/theory/loading_history_sweep.py` → `loading_history_sweep.json` | < 2 min |
+| §3.3 Table 1 FE column (*n* = 2); Appendix B.2 loading-history check (λ for *n* = 2, 2(1−ν′) for *n* = 0, outer-boundary study) | `proj/es_verif/loading_ratio_fe.py` → `loading_ratio_fe.json` | ~5 min |
+| §3.3 Table 1 FE column (*n* = 3); Appendix B.2 third-mode check, far field of the Airy function *r*<sup>3</sup> sin 3θ, half model | `proj/es_verif/loading_ratio_n3.py` → `loading_ratio_n3.json` | ~10 min |
+| §3.2 Fig. 3 sensitivity of the uniform mode to the incremental lateral stress ratio *K* | `paper/figs/make_figs.py` (`fig_ksens`) | < 1 min |
 | Fig. 1 drawdown conditions (I)(II)(III); Fig. 2 mechanisms | `paper/figs/make_figs.py` (`fig_configs`, `fig_theory`) | < 1 min |
-| §4.1 Fig. 3, Table 1 verification under uniform drawdown, (I) and (II) | `proj/drawdown_3b/`, `proj/drawdown_k0/` → `make_figs.py` (`fig_n0`) | – |
-| §4.2 Tables 2–4: mode decomposition, parameter sweep, coupled *a*<sub>T</sub>, *a*<sub>M</sub> (forces by direct Gauss-point quadrature) | `proj/drawdown_3d/layer_cases.py` (+ `ip_post.py`) → `layer_cases.json` (cases `L_*`, `S_*`) | ~60 min |
-| §4.3 Table 5: stiff rings close to the layer boundaries | `proj/drawdown_3d/layer_cases.py` → `layer_cases.json` (cases `L_*`) | (included above) |
-| Transient histories (Fig. 6 and §4.5 statements) | `proj/drawdown_3d/drawdown_3d.py` → `dd3d_results.json`; `n3_sweep_b.json`, `lowF_result.json` (fitted extraction, normalised histories) | ~40 min |
-| §4.3 Table 4, Eq. (16)–(17): exact *n* = 3 coefficients *a*<sub>T</sub>, *a*<sub>M</sub> | `paper/theory/n3_ring.py` → `n3_ring_sweep.json` | < 2 min |
-| §4.3 Fig. 4 section forces around the ring (direct Gauss-point quadrature, same extraction as Tables 2–5); Fig. 5 crown–invert pore-pressure difference | `make_figs.py` (`fig_ring` via `proj/drawdown_3d/ip_post.py`; `fig_pressure`) | < 1 min |
-| §4.4 Table 6, Eq. (18) bonded and full-slip, exact and thin shell | `paper/theory/interface_compare.py` → `n3_interface.json` | < 2 min |
-| §4.5 Fig. 6 transient overshoot factor Θ; time-step convergence | `paper/sweeps/run_sweeps.py` → `sweep_results.json` (resumable) | ~45 min |
-| §5 Fig. 7 normalized ovalizing forces | `paper/theory/exact_ring.py` → `chart_data.json`; extended range by `extend_chart.py`; drawn by `make_figs.py` (`fig_chart`) | < 1 min |
-| §5 Table 7 illustrative application (analytical column, analytical *a*<sub>T</sub>, *a*<sub>M</sub>) | `paper/theory/interface_compare.py` `case(0.30, E_s=10e6, nu_s=0.30, E_l=30e9, R=3.0, z_t=20.0)` and Eq. (17) | < 1 min |
-| Table 7 coupled column (idealized continuous lining in a finite clay layer) | `proj/drawdown_3d/layer_cases.py` case `X_example` → `layer_cases.json` | ~5 min |
+| §4.1 Fig. 4, Table 2 verification under uniform drawdown, (I) and (II) | `proj/drawdown_3b/`, `proj/drawdown_k0/` → `make_figs.py` (`fig_n0`) | – |
+| §4.2 Tables 3–5: mode decomposition, parameter sweep, coupled *a*<sub>T</sub>, *a*<sub>M</sub> (forces by direct Gauss-point quadrature) | `proj/drawdown_3d/layer_cases.py` (+ `ip_post.py`) → `layer_cases.json` (cases `L_*`, `S_*`) | ~60 min |
+| §4.2 Fig. 5 interface pressure split into pore pressure and effective stress, drained and transient; *I*<sub>s</sub>, Ψ (Eq. 16) | `proj/drawdown_3d/revision_cases.py interface` → `revision_interface.json`; drawn by `make_figs.py` (`fig_interface`) | ~15 min |
+| §4.3 Fig. 7, Table 6: three linings × crown cover (1–3 *R*) × distance to the layer base (1–4 *R*) | `proj/drawdown_3d/revision_cases.py grid` → `revision_grid.json`; drawn by `make_figs.py` (`fig_grid`) | ~2.5 h |
+| Transient histories (Fig. 9 and §4.5 statements) | `proj/drawdown_3d/drawdown_3d.py` → `dd3d_results.json`; `n3_sweep_b.json`, `lowF_result.json` (fitted extraction, normalised histories) | ~40 min |
+| §4.3 Table 5, Eq. (17)–(18): exact *n* = 3 coefficients *a*<sub>T</sub>, *a*<sub>M</sub> | `paper/theory/n3_ring.py` → `n3_ring_sweep.json` | < 2 min |
+| §4.3 Fig. 6 section forces around the ring (direct Gauss-point quadrature, same extraction as Tables 3–6); Fig. 8 crown–invert pore-pressure difference | `make_figs.py` (`fig_ring` via `proj/drawdown_3d/ip_post.py`; `fig_pressure`) | < 1 min |
+| §4.4 Table 7, Eq. (19) bonded and full-slip, exact and thin shell | `paper/theory/interface_compare.py` → `n3_interface.json` | < 2 min |
+| §4.4 coupled full-slip interface (thin soft band), Appendix B.1 band convergence | `proj/drawdown_3d/slip_band.py` → `slip_band.json` | ~25 min |
+| §4.5 Fig. 9 transient overshoot factor Θ; time-step convergence | `paper/sweeps/run_sweeps.py` → `sweep_results.json` (resumable) | ~45 min |
+| §4.5 ramped drawdown (*τ*<sub>d</sub> = 0.1 and 1.0 *τ*<sub>ref</sub>): Θ, *I*<sub>s</sub>, Ψ; Appendix B.2 end-time check | `proj/drawdown_3d/revision_cases.py ramp`, then `ramp_summary` → `revision_ramp.json`, `revision_ramp_summary.json` | ~30 min |
+| §5 Fig. 10 normalized ovalizing forces | `paper/theory/exact_ring.py` → `chart_data.json`; extended range by `extend_chart.py`; drawn by `make_figs.py` (`fig_chart`) | < 1 min |
+| §5 Table 8 illustrative application (analytical column, analytical *a*<sub>T</sub>, *a*<sub>M</sub>) | `paper/theory/interface_compare.py` `case(0.30, E_s=10e6, nu_s=0.30, E_l=30e9, R=3.0, z_t=20.0)` and Eq. (17) | < 1 min |
+| Table 8 coupled column (idealized continuous lining in a finite clay layer) | `proj/drawdown_3d/layer_cases.py` case `X_example` → `layer_cases.json` | ~5 min |
+| §5 ovalization and settlement of the example (state history incl. `oval`, `uy_far_axis`) | `drawdown_3d.run(layer_cases.make("X_example"))` → `proj/drawdown_3d/example_rerun.json` | ~5 min |
 | Appendix A.1 exact plane-strain solid-ring solution; Table A.1 thin-shell error | `paper/theory/exact_ring.py` (SymPy) → `exact_ring_results.json` | < 1 min |
 | Appendix B.1 mesh, time stepping, Taylor–Hood | `proj/*/` mesh generators and `.prj` templates | – |
 | Appendix B.2 Terzaghi consolidation, mesh and time convergence | `proj/terzaghi/convergence.py` → `convergence_results.json` | ~3 min |
@@ -68,7 +76,7 @@ Section, figure and table numbers are those of the manuscript submitted to IJNAM
 proj/            HM and dry finite element models (gmsh mesh generators, OGS .prj templates, post-processing)
 paper/theory/    exact plane-strain solid-ring + medium solution (SymPy), interface and loading-type comparison, thin-shell comparison, chart data
 paper/sweeps/    time-step convergence and transient sweeps
-paper/figs/      figure generation (all seven figures)
+paper/figs/      figure generation (all ten figures)
 benchmarks/ogs/  OpenGeoSys HM benchmark inputs used in the verification chain (see licence note below)
 ```
 

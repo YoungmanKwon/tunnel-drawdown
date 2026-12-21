@@ -333,7 +333,7 @@ def fig_transient():
 
     for ax in axs:
         clean(ax); ax.set_ylim(-0.08, 1.0)
-        ax.set_xlabel(r"$t/t_{\rm ref}$"); ax.set_xlim(1e-4, 1.0)
+        ax.set_xlabel(r"$\tau/\tau_{\rm ref}$"); ax.set_xlim(1e-4, 1.0)
         ax.set_ylabel(r"$X\,/\,X(\infty)$")
     fig.tight_layout(w_pad=2.2); fig.savefig(OUT / "fig_transient.pdf", bbox_inches="tight"); plt.close(fig)
 
@@ -414,7 +414,7 @@ def fig_chart(recompute=True):
 
 # --------------------------------------------------------------- fig: theory map
 def fig_theory():
-    """Mechanics of \S3, drawn in the idiom of fig_configs."""
+    r"""Mechanics of \S3, drawn in the idiom of fig_configs."""
     from matplotlib.patches import Ellipse
     fig, axs = plt.subplots(1, 3, figsize=(W1, 3.15))
     titles = ["(a)", "(b)", "(c)"]
@@ -480,8 +480,96 @@ def fig_theory():
 
     fig.savefig(OUT / "fig_theory.pdf", bbox_inches="tight"); plt.close(fig)
 
+def fig_ksens():
+    """Sensitivity of the uniform-mode residual to the incremental lateral stress ratio K
+    (Eq. dq0K): (a) (1+c*) dq0/du, (b) the same relative to the ovalizing amplitude s."""
+    K = np.linspace(0.15, 1.0, 300)
+    styles = [(0.20, INK, (0, (1.2, 1.6))), (0.30, INK, (0, (4, 2))),
+              (0.34, RED, "-"), (0.40, INK, (0, (6, 2, 1.2, 2)))]
+    fig, axs = plt.subplots(1, 2, figsize=(W1, 2.70))
+    for nu, col, ls in styles:
+        r = (1 - nu) * (1 + K) - 1
+        lab = rf"$\nu'={nu:.2f}$"
+        axs[0].plot(K, r, color=col, ls=ls, lw=LW_DATA, label=lab)
+        axs[1].plot(K, 2 * r / (1 - K + 1e-12), color=col, ls=ls, lw=LW_DATA, label=lab)
+        K0 = nu / (1 - nu)
+        for ax in axs:
+            ax.plot([K0], [0], "o", mfc="white", mec=col, mew=1.1, ms=6, zorder=6, clip_on=False)
+    for ax in axs:
+        ax.axhline(0, color=INK3, lw=LW_GUIDE, zorder=1)
+        ax.axvspan(0.43, 0.66, color=GRID, zorder=0, lw=0)       # 1 - sin(phi'), phi' = 20-35 deg
+        ax.set_xlim(0.15, 1.0); ax.set_xlabel(r"$K=\Delta\sigma'_h/\Delta u$"); clean(ax)
+    axs[0].set_ylim(-0.35, 0.65); axs[1].set_ylim(-1.0, 2.0)
+    axs[0].set_ylabel(r"$(1+c^*)\,\Delta q_0/\Delta u$")
+    axs[1].set_ylabel(r"$(1+c^*)\,\Delta q_0/s$")
+    axs[0].text(0.545, 0.57, "$1-\\sin\\phi'$", fontsize=FS_SMALL, ha="center", va="top")
+    panel(axs[0], "(a)"); panel(axs[1], "(b)")
+    h, l = axs[0].get_legend_handles_labels()
+    fig.tight_layout(w_pad=2.0, rect=(0, 0.075, 1, 1))
+    spread_legend(fig, axs, h, l, ncol=4, y=0.0, height=0.062)
+    fig.savefig(OUT / "fig_ksens.pdf", bbox_inches="tight"); plt.close(fig)
+
+def fig_interface():
+    """Reference finite-layer case: drained total radial pressure on the extrados split into pore
+    pressure and effective radial stress, with the shear traction
+    (proj/drawdown_3d/revision_cases.py interface)."""
+    d = json.load(open(f"{ROOT}/proj/drawdown_3d/revision_interface.json"))["tun_step"]
+    du = d["du_local"]; e = [x for x in d["hist"] if "q0" in x][-1]
+    th = np.linspace(-np.pi / 2, np.pi / 2, 181)
+    B = np.column_stack([np.ones_like(th), np.sin(th), np.cos(2 * th), np.sin(3 * th), np.cos(4 * th)])
+    rec = lambda k: B @ np.array([e[f"{k}{n}"] for n in range(5)]) / du
+    tau = (np.column_stack([np.cos(th), np.sin(2 * th), np.cos(3 * th), np.sin(4 * th)])
+           @ np.array([e[f"tau{n}"] for n in range(1, 5)]) / du)
+    fig, ax = plt.subplots(1, 1, figsize=(W1 * 0.62, 3.2))
+    deg = np.degrees(th)
+    ax.plot(deg, rec("p"), color=BLUE, ls=(0, (4, 2)), lw=LW_DATA, label=r"pore pressure $\Delta p$")
+    ax.plot(deg, rec("sp"), color=INK, ls=(0, (1.2, 1.6)), lw=LW_DATA, label=r"effective $\Delta\sigma'_{rr}$")
+    ax.plot(deg, rec("q"), color=RED, ls="-", lw=LW_DATA, label=r"total $\Delta q$")
+    ax.plot(deg, tau, color=INK, ls=(0, (6, 2, 1.2, 2)), lw=LW_DATA, label=r"shear $\Delta\sigma_{r\theta}$")
+    ax.set_xlim(-90, 90); ax.set_xticks([-90, 0, 90]); ax.set_xticklabels(["invert", "springline", "crown"])
+    ax.set_ylabel(r"traction$/\Delta u_\ell$"); ax.set_ylim(-1.9, 1.9)
+    ax.axhline(0, color=INK3, lw=LW_GUIDE, zorder=1); clean(ax)
+    h, l = ax.get_legend_handles_labels()
+    fig.tight_layout(rect=(0, 0.16, 1, 1))
+    spread_legend(fig, [ax], h, l, ncol=2, y=0.0, height=0.12)
+    fig.savefig(OUT / "fig_interface.pdf", bbox_inches="tight"); plt.close(fig)
+
+
+def fig_grid():
+    """Finite-layer grid: deviation of the coupled ovalizing thrust and third-mode moment
+    coefficient from the local infinite-medium solution, against the distance to the layer base,
+    for three linings and three cover depths (proj/drawdown_3d/revision_cases.py grid)."""
+    G = json.load(open(f"{ROOT}/proj/drawdown_3d/revision_grid.json"))
+    fig, axs = plt.subplots(2, 3, figsize=(W1, 4.1), sharex=True)
+    sty = {1: (RED, "-", "o"), 2: (INK, (0, (4, 2)), "s"), 3: (INK, (0, (1.2, 1.6)), "^")}
+    for j, (lk, F) in enumerate((("F204", 204), ("F25", 25), ("F4", 4.2))):
+        for cov, (col, ls, mk) in sty.items():
+            rows = sorted([r for r in G.values() if r["lining"] == lk and r["cover"] == cov], key=lambda r: r["base"])
+            if not rows: continue
+            b = [r["base"] for r in rows]
+            dT = [100 * (r["direct"]["T2"] / r["exact"]["T2"] - 1) for r in rows]
+            daM = [100 * (r["direct"]["aM"] / r["exact"]["aM"] - 1) for r in rows]
+            for ax, y in ((axs[0, j], dT), (axs[1, j], daM)):
+                ax.plot(b, y, color=col, ls=ls, marker=mk, mfc="white", mec=col, mew=1.1, ms=6,
+                        lw=LW_DATA, label=rf"$(z_t-R)/R={cov}$")
+        axs[0, j].set_title(rf"$F={F:g}$", fontsize=FS_TEXT + 1)
+        axs[1, j].set_xlabel(r"$(H-z_t-R)/R$")
+    for ax in axs.ravel():
+        ax.axhline(0, color=INK3, lw=LW_GUIDE, zorder=1); clean(ax)
+        ax.set_xscale("log", base=2); ax.set_xticks([1, 2, 4]); ax.set_xticklabels(["1", "2", "4"])
+        ax.set_xlim(0.85, 4.7)
+    for ax in axs[0]: ax.set_ylim(-16, 8)
+    for ax in axs[1]: ax.set_ylim(-20, 70)
+    axs[0, 0].set_ylabel(r"$\delta T_2$ (\%)"); axs[1, 0].set_ylabel(r"$\delta a_M$ (\%)")
+    for ax, l in zip(axs.ravel(), ("(a)", "(b)", "(c)", "(d)", "(e)", "(f)")):
+        panel(ax, l)
+    h, l = axs[0, 2].get_legend_handles_labels()
+    fig.tight_layout(w_pad=1.0, h_pad=1.2, rect=(0, 0.06, 1, 1))
+    spread_legend(fig, axs[1], h, l, ncol=3, y=0.0, height=0.045)
+    fig.savefig(OUT / "fig_grid.pdf", bbox_inches="tight"); plt.close(fig)
+
 if __name__ == "__main__":
-    which = sys.argv[1:] or ["configs", "n0", "pressure", "transient", "chart", "theory"]
+    which = sys.argv[1:] or ["configs", "n0", "pressure", "transient", "chart", "theory", "ksens", "interface", "grid"]
     for w in which:
         globals()[f"fig_{w}"]() if w != "chart" else fig_chart(recompute=False)
         print("made", w, flush=True)

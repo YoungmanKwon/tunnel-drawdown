@@ -46,7 +46,7 @@ class Case3d:
     W: float = 120.0
     du: float = 100e3
     ramp: float = 0.0         # drawdown ramp duration t_d [s]; 0 = step
-    free_field: bool = False  # lining -> ground material (no tunnel)
+    free_field: bool = False  # lining -> ground material; the opening itself remains (unlined opening)
     n_theta: int = 72         # elements along the half arc (180°)
     n_r: int = 6             # elements through the lining thickness (3 under-resolves T2 by ~4 % at t/R = 0.05)
     h_far: float = 2.5
@@ -385,6 +385,7 @@ def state(c: Case3d, mesh, corners) -> dict:
     out.update(uy_crown=float(u_c[1]), uy_invert=float(u_i[1]), ux_spring=float(u_s[0]),
                uy_centre=float(0.5 * (u_c[1] + u_i[1])),
                oval=float(0.5 * (u_c[1] - u_i[1])),                # vertical diameter change / 2 (neg = squash)
+               uy_far_axis=float(u_at(0.8 * c.W, -c.z_t)[1]),   # free-field settlement at axis depth
                uy_surface_x0=float(u_at(0.0, 0.0)[1]),
                uy_surface_far=float(u_at(0.9 * c.W, 0.0)[1]))
     # pore pressure at corner nodes: at tunnel axis depth far away, and just above crown / below invert
@@ -454,11 +455,14 @@ def report(r: dict, ff: dict | None):
     print(f"  displacements end [mm]: centre {e['uy_centre']*1e3:+.2f}  crown {e['uy_crown']*1e3:+.2f}  invert {e['uy_invert']*1e3:+.2f}  "
           f"spring ux {e['ux_spring']*1e3:+.2f}  oval {e['oval']*1e3:+.2f}   surface x=0 {e['uy_surface_x0']*1e3:+.2f}  far {e['uy_surface_far']*1e3:+.2f}")
     print(f"  free-field analytic [mm]: surface {-c['s_ff_surface']*1e3:+.2f}   at tunnel axis {-c['s_ff_tunnel']*1e3:+.2f}")
+    if "uy_far_axis" in e:
+        # free field = far column (x = 0.8 W) at the depth of the tunnel axis, same analysis (Eq. IsPsi)
+        Is = e["uy_centre"] / e["uy_far_axis"]
+        print(f"  I_s = w_tun/w_ff(z_t) = {Is:.4f}    (far column at axis depth {e['uy_far_axis']*1e3:+.2f} mm)")
+        print(f"  Psi = t50(tunnel centre)/t50(far column) = {t50(r['hist'],'uy_centre')/t50(r['hist'],'uy_far_axis'):.4f}")
     if ff is not None:
         f_e = ff["hist"][-1]
-        Is = e["uy_centre"] / f_e["uy_centre"]
-        print(f"  I_s = s_tunnel/s_ff(z_t) = {Is:.4f}    (ff numeric centre {f_e['uy_centre']*1e3:+.2f} mm)")
-        print(f"  Ψ = t50(tunnel centre)/t50(ff centre) = {t50(r['hist'],'uy_centre')/t50(ff['hist'],'uy_centre'):.3f}")
+        print(f"  unlined opening (free_field=True), centre {f_e['uy_centre']*1e3:+.2f} mm")
     if "T0" in e:
         cols = ["T_crn", "T_spr", "T_inv", "M_crn", "M_spr", "M_inv", "T1", "M1", "T2", "M2"]
         print("  Θ (max|·|/|end|):  " + "  ".join(f"{k}={overshoot(r['hist'],k)[0]:.3f}" for k in cols))
